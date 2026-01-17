@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Canvas LinkedIn Login</title>
+<style>
+  body {
+    margin: 0;
+    background: #eee;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  canvas {
+    border: 1px solid #ccc;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="ui" width="420" height="720"></canvas>
+
+<script>
+const canvas = document.getElementById("ui");
+const ctx = canvas.getContext("2d");
+
+const bg = new Image();
+bg.src = "linkedin.png"; // <-- your image file
+
+// UI state
+let activeField = null;
+let emailText = "";
+let passText = "";
+let showCursor = true;
+
+// Positions (matched visually to image)
+const emailBox = { x: 79, y: 265, w: 250, h: 40 };
+const passBox  = { x: 79, y: 322, w: 250, h: 40 };
+const button   = { x: 85, y: 405, w: 250, h: 42 };
+
+// Cursor blink
+setInterval(() => showCursor = !showCursor, 500);
+
+// Draw input box
+function drawInput(box, text, placeholder, active, password=false) {
+  ctx.fillStyle = "#fff";
+  ctx.strokeStyle = active ? "#0a66c2" : "#aaa";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(box.x, box.y, box.w, box.h);
+  ctx.strokeRect(box.x, box.y, box.w, box.h);
+
+  ctx.font = "19px Arial";
+  ctx.fillStyle = "#000";
+
+  let displayText = password ? "•".repeat(text.length) : text;
+
+  if (!text && !active) {
+    ctx.fillStyle = "#777";
+    ctx.fillText(placeholder, box.x + 10, box.y + 25);
+  } else {
+    ctx.fillText(displayText, box.x + 10, box.y + 25);
+  }
+
+  if (active && showCursor) {
+    const textWidth = ctx.measureText(displayText).width;
+    ctx.beginPath();
+    ctx.moveTo(box.x + 12 + textWidth + 2, box.y + 12);
+    ctx.lineTo(box.x + 12 + textWidth + 2, box.y + 30);
+    ctx.strokeStyle = "#000";
+    ctx.stroke();
+  }
+}
+
+// Draw button
+function drawButton() {
+  ctx.fillStyle = "#0a66c2";
+  ctx.beginPath();
+  ctx.roundRect(button.x, button.y, button.w, button.h, 26);
+  ctx.fill();
+
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 18px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText("Sign in", canvas.width / 2, button.y + 27);
+  ctx.textAlign = "left";
+}
+
+// Render loop
+function render() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
+
+  drawInput(emailBox, emailText, "Email or phone", activeField === "email");
+  drawInput(passBox, passText, "Password", activeField === "password", true);
+  drawButton();
+
+  requestAnimationFrame(render);
+}
+
+bg.onload = render;
+
+// Mouse click handling
+canvas.addEventListener("mousedown", e => {
+  const r = canvas.getBoundingClientRect();
+  const mx = e.clientX - r.left;
+  const my = e.clientY - r.top;
+
+  activeField = null;
+
+  if (inside(mx, my, emailBox)) activeField = "email";
+  else if (inside(mx, my, passBox)) activeField = "password";
+  else if (inside(mx, my, button)) {
+    alert(`Email: ${emailText}\nPassword: ${passText}`);
+  }
+});
+
+// Keyboard typing
+document.addEventListener("keydown", e => {
+  if (!activeField) return;
+
+  if (e.key === "Backspace") {
+    if (activeField === "email") emailText = emailText.slice(0, -1);
+    if (activeField === "password") passText = passText.slice(0, -1);
+  } 
+  else if (e.key.length === 1) {
+    if (activeField === "email") emailText += e.key;
+    if (activeField === "password") passText += e.key;
+  }
+});
+
+// Utility
+function inside(x, y, box) {
+  return x > box.x && x < box.x + box.w &&
+         y > box.y && y < box.y + box.h;
+}
+</script>
+
+</body>
+</html>
